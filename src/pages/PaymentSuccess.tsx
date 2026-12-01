@@ -87,7 +87,7 @@ const PaymentSuccess = () => {
   const checkPesePayStatus = useCallback(async (ref: string): Promise<boolean> => {
     try {
       const { data, error } = await supabase.functions.invoke('pesepay-check-status', {
-        body: { referenceNumber: ref },
+        body: { referenceNumber: ref, orderDbId: returnedOrderId },
       });
 
       if (error) {
@@ -97,11 +97,12 @@ const PaymentSuccess = () => {
 
       console.log('PesePay status response:', data);
 
+      if (!data?.success) return false;
       const txnStatus = data?.status?.toUpperCase?.() || data?.transactionStatus?.toUpperCase?.();
 
       if (txnStatus === 'SUCCESS' || txnStatus === 'PAID' || txnStatus === 'COMPLETED') {
         setPaymentStatus('success');
-        const details = data?.orderDetails || data?.data || null;
+        const details = data?.order || data?.orderDetails || data?.data || null;
         setOrderDetails(details);
         if (!hasToastedRef.current) {
           hasToastedRef.current = true;
@@ -124,7 +125,7 @@ const PaymentSuccess = () => {
       console.error('Status poll error:', err);
       return false;
     }
-  }, [toast, handlePaymentSuccess]);
+  }, [toast, handlePaymentSuccess, returnedOrderId]);
 
   const verifySessionPayment = useCallback(async () => {
     if (!sessionId) return;
