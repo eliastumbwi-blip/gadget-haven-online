@@ -3,15 +3,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 interface FormData {
-  email: string; firstName: string; lastName: string; address: string; city: string; zipCode: string; country: string;
+  email: string; firstName: string; lastName: string; address: string; city: string; zipCode: string; country: string; ecocashPhone: string;
 }
 
 interface ContactInformationSectionProps {
   formData: FormData;
   setFormData: (data: FormData) => void;
+  showEcoCashPhone: boolean;
 }
 
-const ContactInformationSection: React.FC<ContactInformationSectionProps> = ({ formData, setFormData }) => (
+const ContactInformationSection: React.FC<ContactInformationSectionProps> = ({ formData, setFormData, showEcoCashPhone }) => (
   <section className="bg-background border border-border rounded-lg p-4 space-y-3">
     <h2 className="text-sm font-semibold">Contact details</h2>
     <div className="space-y-1.5">
@@ -31,6 +32,14 @@ const ContactInformationSection: React.FC<ContactInformationSectionProps> = ({ f
           onChange={(e) => setFormData({ ...formData, lastName: e.target.value })} required />
       </div>
     </div>
+    {showEcoCashPhone && (
+      <div className="space-y-1.5">
+        <Label htmlFor="ecocashPhone" className="text-xs">EcoCash mobile number</Label>
+        <Input id="ecocashPhone" type="tel" inputMode="tel" autoComplete="tel" className="h-11" value={formData.ecocashPhone}
+          onChange={(e) => setFormData({ ...formData, ecocashPhone: e.target.value })} placeholder="077 123 4567 or +263 77 123 4567" required />
+        <p className="text-xs text-muted-foreground">EcoCash will send a payment approval prompt to this phone.</p>
+      </div>
+    )}
   </section>
 );
 
