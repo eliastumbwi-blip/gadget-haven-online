@@ -168,7 +168,7 @@ serve(async (req) => {
     if (productsError || !products || products.length !== productIds.length) {
       return json({ success: false, error: "Some products in this order are unavailable" }, 409);
     }
-    const prices = new Map(products.map((product: any) => [String(product.id), Number(product.price)]));
+    const prices = new Map<string, number>(products.map((product: any) => [String(product.id), Number(product.price)] as [string, number]));
     const subtotal = items.reduce((sum: number, item: any) => {
       const unitPrice = prices.get(String(item.product_id));
       const quantity = Number(item.quantity);
@@ -201,7 +201,7 @@ serve(async (req) => {
 
     await admin.from("orders").update({
       payment_method: "ecocash",
-      customer_phone: body.phoneNumber.trim(),
+      customer_phone: String(body.phoneNumber).trim(),
     }).eq("id", order.id).eq("user_id", user.id);
 
     const providerPayload = {
@@ -231,12 +231,18 @@ serve(async (req) => {
       merchantName,
     };
 
-    const providerResponse = await fetch(`${baseUrl}/transactions/amount/`, {
-      method: "POST",
-      headers: { Authorization: basicAuth, "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(providerPayload),
-      signal: AbortSignal.timeout(20000),
-    });
+    let providerResponse: Response;
+    try {
+      providerResponse = await fetch(`${baseUrl}/transactions/amount/`, {
+        method: "POST",
+        headers: { Authorization: basicAuth, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(providerPayload),
+        signal: AbortSignal.timeout(20000),
+      });
+    } catch {
+      // A network timeout is ambiguous: the customer may already have received the PIN prompt.
+      return json({ success: true, status: "pending", reference: correlator });
+    }
     const result = await providerResponse.json().catch(() => ({}));
     if (!providerResponse.ok) {
       await admin.from("payment_records").update({
@@ -247,7 +253,8 @@ serve(async (req) => {
     }
 
     if (result.clientCorrelator !== correlator || result.endUserId !== phone || result.referenceCode !== correlator) {
-      return json({ success: false, error: "EcoCash returned a response that could not be matched to this order" }, 502);
+      // Do not treat an ambiguous provider response as a payment failure or success.
+      return json({ success: true, status: "pending", reference: correlator });
     }
 
     if (isPaid(result)) {
