@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend lint and build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Lint (existing backlog reported without blocking build)
+        continue-on-error: true
+        run: npm run lint
+      - name: Build
+        run: npm run build
+
+  pesepay-functions:
+    name: Type-check PesePay functions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check PesePay Edge Functions
+        run: >-
+          deno check
+          supabase/functions/pesepay-initiate/index.ts
+          supabase/functions/pesepay-check-status/index.ts
+          supabase/functions/pesepay-result/index.ts
