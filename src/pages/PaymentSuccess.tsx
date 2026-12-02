@@ -7,6 +7,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { supabase } from '@/integrations/supabase/client';
+import EcoCashService from '@/services/ecocashService';
 import { useToast } from '@/hooks/use-toast';
 import { motion } from 'framer-motion';
 import { useAuthContext } from '@/contexts/AuthContext';
@@ -38,10 +39,8 @@ const PaymentSuccess = () => {
   const sessionId = searchParams.get('session_id');
   const provider = searchParams.get('provider');
   const returnedOrderId = searchParams.get('order_id');
-  const paypalToken = searchParams.get('token');
   const reference = searchParams.get('reference') || searchParams.get('referenceNumber') ||
     (provider === 'pesepay' ? sessionStorage.getItem('gg_pesepay_ref') : null);
-  const paypalCapturedRef = useRef(false);
 
   const clearCartItems = useCallback(async () => {
     if (!user) return;
@@ -147,30 +146,41 @@ const PaymentSuccess = () => {
     }
   }, [sessionId, toast, handlePaymentSuccess]);
 
+  const checkEcoCashStatus = useCallback(async (orderId: string): Promise<boolean> => {
+    try {
+      const response = await new EcoCashService().checkStatus(orderId);
+      if (!response.success) return false;
+
+      if (response.status === 'paid') {
+        const { data: order } = await supabase.from('orders').select('*').eq('id', orderId).maybeSingle();
+        setOrderDetails(order);
+        setPaymentStatus('success');
+        if (!hasToastedRef.current) {
+          hasToastedRef.current = true;
+          toast({ title: "Payment Confirmed!", description: "Your EcoCash payment has been confirmed." });
+        }
+        handlePaymentSuccess(order);
+        return true;
+      }
+
+      if (response.status === 'failed') {
+        setPaymentStatus('failed');
+        if (!hasToastedRef.current) {
+          hasToastedRef.current = true;
+          toast({ title: "Payment Failed", description: "The EcoCash payment was not successful. Please try again.", variant: "destructive" });
+        }
+        return true;
+      }
+      return false;
+    } catch (err) {
+      console.error('EcoCash status check error:', err);
+      return false;
+    }
+  }, [toast, handlePaymentSuccess]);
+
   useEffect(() => {
     if (sessionId) {
       verifySessionPayment();
-      return;
-    }
-
-    if (provider === 'paypal' && paypalToken && returnedOrderId) {
-      if (paypalCapturedRef.current) return;
-      paypalCapturedRef.current = true;
-      (async () => {
-        const { data, error } = await supabase.functions.invoke('paypal-capture-order', {
-          body: { paypalOrderId: paypalToken, orderDbId: returnedOrderId },
-        });
-        if (error || !data?.success) {
-          setPaymentStatus('failed');
-          toast({ title: "Payment Failed", description: data?.error || error?.message || "PayPal could not complete the payment.", variant: "destructive" });
-          return;
-        }
-        const { data: order } = await supabase.from('orders').select('*').eq('id', returnedOrderId).maybeSingle();
-        setOrderDetails(order);
-        setPaymentStatus('success');
-        toast({ title: "Payment Confirmed!", description: "Your order has been processed successfully." });
-        handlePaymentSuccess(order);
-      })();
       return;
     }
 
@@ -181,7 +191,9 @@ const PaymentSuccess = () => {
         currentPoll++;
         setPollCount(currentPoll);
 
-        const done = await checkPesePayStatus(reference);
+        const done = provider === 'ecocash' && returnedOrderId
+          ? await checkEcoCashStatus(returnedOrderId)
+          : await checkPesePayStatus(reference);
         if (done || currentPoll >= MAX_POLLS) {
           if (!done && currentPoll >= MAX_POLLS) {
             setPaymentStatus('pending');
@@ -200,7 +212,7 @@ const PaymentSuccess = () => {
     }
 
     setPaymentStatus('pending');
-  }, [sessionId, reference, provider, paypalToken, returnedOrderId, verifySessionPayment, checkPesePayStatus, handlePaymentSuccess, toast]);
+  }, [sessionId, reference, provider, returnedOrderId, verifySessionPayment, checkPesePayStatus, checkEcoCashStatus, handlePaymentSuccess, toast]);
 
   const handleRetryCheck = async () => {
     if (!reference) return;
@@ -208,7 +220,9 @@ const PaymentSuccess = () => {
     setPollCount(0);
     hasToastedRef.current = false;
     hasProcessedSuccessRef.current = false;
-    const done = await checkPesePayStatus(reference);
+    const done = provider === 'ecocash' && returnedOrderId
+      ? await checkEcoCashStatus(returnedOrderId)
+      : await checkPesePayStatus(reference);
     if (!done) setPaymentStatus('pending');
   };
 
