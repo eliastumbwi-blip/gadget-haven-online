@@ -3,16 +3,11 @@ import React from 'react';
 interface PaymentMethodSectionProps {
   paymentMethod: string;
   setPaymentMethod: (method: string) => void;
-  totalAmount: number;
-  onInitiatePesePayPayment: () => void;
-  isPesePayProcessing: boolean;
-  onInitiatePayPalPayment: () => void;
-  isPayPalProcessing: boolean;
 }
 
 const OPTIONS = [
+  { value: 'ecocash', title: 'EcoCash', note: 'Approve the payment prompt on your phone' },
   { value: 'pesepay', title: 'PesePay', note: 'EcoCash, Visa, Mastercard and more' },
-  { value: 'paypal', title: 'PayPal', note: 'Pay securely with your PayPal account (USD)' },
 ];
 
 const PaymentMethodSection: React.FC<PaymentMethodSectionProps> = ({ paymentMethod, setPaymentMethod }) => (
@@ -42,7 +37,9 @@ const PaymentMethodSection: React.FC<PaymentMethodSectionProps> = ({ paymentMeth
       })}
     </div>
     <p className="mt-3 text-xs text-muted-foreground">
-      You'll be taken to {paymentMethod === 'paypal' ? 'PayPal' : 'PesePay'} to finish paying securely, then brought back here.
+      {paymentMethod === 'ecocash'
+        ? 'Enter your EcoCash number. A payment prompt will be sent to your phone.'
+        : "You'll be taken to PesePay to finish paying securely, then brought back here."}
     </p>
   </section>
 );
