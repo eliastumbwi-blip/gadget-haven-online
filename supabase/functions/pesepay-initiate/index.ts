@@ -180,28 +180,63 @@ serve(async (req) => {
     const integrationKey = rawIntegrationKey.replace(/[^\x20-\x7E]/g, '').trim();
     const encryptionKey = rawEncryptionKey.replace(/[^\x20-\x7E]/g, '').trim();
 
-    const { amount, currencyCode, reasonForPayment, orderDbId } = await req.json();
+    const { orderDbId } = await req.json();
+    const authHeader = req.headers.get("Authorization");
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
-    if (!amount || amount <= 0) {
-      throw new Error("Invalid payment amount");
+    if (!orderDbId || !authHeader || !supabaseUrl || !anonKey || !serviceRoleKey) {
+      return new Response(JSON.stringify({ success: false, error: "A signed-in customer and order are required." }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 401,
+      });
     }
 
-    const returnUrl = orderDbId
-      ? `https://gadgetgenie.org/payment-success?provider=pesepay&order_id=${encodeURIComponent(orderDbId)}`
-      : "https://gadgetgenie.org/payment-success?provider=pesepay";
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: authData, error: authError } = await userClient.auth.getUser();
+    if (authError || !authData.user) {
+      return new Response(JSON.stringify({ success: false, error: "Please sign in before paying." }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 401,
+      });
+    }
+
+    const supabaseClient = createClient(supabaseUrl, serviceRoleKey);
+    const { data: order, error: orderError } = await supabaseClient
+      .from("orders")
+      .select("id, user_id, total_amount, status, payment_method")
+      .eq("id", orderDbId)
+      .eq("user_id", authData.user.id)
+      .maybeSingle();
+
+    if (orderError) throw orderError;
+    if (!order || order.status !== "pending" || order.payment_method !== "pesepay") {
+      return new Response(JSON.stringify({ success: false, error: "This order is not available for PesePay payment." }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400,
+      });
+    }
+
+    const amount = Number(order.total_amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new Error("Invalid order total");
+    }
+
+    const returnUrl = `https://gadgetgenie.org/payment-success?provider=pesepay&order_id=${encodeURIComponent(orderDbId)}`;
     const resultUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/pesepay-result`;
 
     const paymentBody = {
       amountDetails: {
-        amount: amount,
-        currencyCode: currencyCode || "USD",
+        amount,
+        currencyCode: "USD",
       },
-      reasonForPayment: reasonForPayment || "GadgetGenie Online Payment",
+      reasonForPayment: `GadgetGenie Order #${order.id}`,
+      merchantReference: order.id,
       resultUrl: resultUrl,
       returnUrl: returnUrl,
     };
 
-    console.log("PesePay payment body:", JSON.stringify(paymentBody));
+    console.log("Initiating PesePay for order:", order.id);
 
     const encryptedPayload = await encryptPayload(
       JSON.stringify(paymentBody),
@@ -275,37 +310,31 @@ serve(async (req) => {
       encryptionKey
     );
 
-    console.log("PesePay decrypted response:", JSON.stringify(decryptedResponse));
-
     const { redirectUrl, referenceNumber, pollUrl } = decryptedResponse;
 
     if (!redirectUrl || !referenceNumber) {
       throw new Error("Missing redirectUrl or referenceNumber in PesePay response");
     }
 
-    if (orderDbId) {
-      const supabaseClient = createClient(
-        Deno.env.get("SUPABASE_URL") ?? "",
-        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-      );
+    const { error: paymentInsertError } = await supabaseClient
+      .from("payment_records")
+      .insert({
+        amount,
+        payment_method: "pesepay",
+        payment_reference: referenceNumber,
+        status: "pending",
+        order_id: orderDbId,
+        redirect_url: redirectUrl,
+        poll_url: pollUrl || null,
+      });
+    if (paymentInsertError) throw paymentInsertError;
 
-      await supabaseClient
-        .from("payment_records")
-        .insert({
-          amount: amount,
-          payment_method: "pesepay",
-          payment_reference: referenceNumber,
-          status: "pending",
-          order_id: orderDbId,
-          redirect_url: redirectUrl,
-          poll_url: pollUrl || null,
-        });
-
-      await supabaseClient
-        .from("orders")
-        .update({ payment_reference: referenceNumber })
-        .eq("id", orderDbId);
-    }
+    const { error: orderUpdateError } = await supabaseClient
+      .from("orders")
+      .update({ payment_reference: referenceNumber })
+      .eq("id", orderDbId)
+      .eq("user_id", authData.user.id);
+    if (orderUpdateError) throw orderUpdateError;
 
     return new Response(
       JSON.stringify({
