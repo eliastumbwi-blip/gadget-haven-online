@@ -50,7 +50,7 @@ const OrderSummarySection: React.FC<OrderSummarySectionProps> = ({
     </dl>
     {!hideAction && (
       <Button onClick={onSubmit} disabled={isProcessing} className="w-full h-11 mt-4">
-        {isProcessing ? 'Processing…' : `Pay ${money(finalTotal)} with ${paymentMethod === 'paypal' ? 'PayPal' : 'PesePay'}`}
+        {isProcessing ? 'Processing…' : `Pay ${money(finalTotal)} with ${paymentMethod === 'ecocash' ? 'EcoCash' : 'PesePay'}`}
       </Button>
     )}
     <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
