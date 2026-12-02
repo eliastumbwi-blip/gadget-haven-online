@@ -27,13 +27,6 @@ const PaymentMethods = () => {
       features: ['Secure bank-to-bank', 'Lower fees', '1-3 business days'],
       accepted: true
     },
-    {
-      icon: CreditCard,
-      name: 'PayPal',
-      description: 'Pay with your PayPal account',
-      features: ['Buyer protection', 'Quick checkout', 'No card details needed'],
-      accepted: true
-    }
   ];
 
   const securityFeatures = [
