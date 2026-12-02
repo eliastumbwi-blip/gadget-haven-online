@@ -8,7 +8,7 @@ export interface EcoCashPaymentData {
 export interface EcoCashResponse {
   success: boolean;
   reference?: string;
-  status?: 'paid' | 'pending';
+  status?: 'paid' | 'pending' | 'failed';
   providerReference?: string;
   error?: string;
 }
