@@ -8,8 +8,8 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { motion } from 'framer-motion';
-import { usePayPal } from '@/hooks/usePayPal';
 import { usePesePay } from '@/hooks/usePesePay';
+import EcoCashService from '@/services/ecocashService';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import ContactInformationSection from '@/components/checkout/ContactInformationSection';
@@ -27,8 +27,9 @@ const CheckoutDetails = () => {
   const isMobile = useIsMobile();
   const { toast } = useToast();
   const { data: cartItems = [], isLoading: cartLoading, error: cartError } = useCartItems();
-  const { initiatePayPalPayment, isProcessing: isPayPalProcessing } = usePayPal();
   const { initiatePesePayPayment, isProcessing: isPesePayProcessing } = usePesePay();
+  const [isEcoCashProcessing, setIsEcoCashProcessing] = useState(false);
+  const ecocashService = new EcoCashService();
   
   const [paymentMethod, setPaymentMethod] = useState('pesepay');
   const [shippingMethod, setShippingMethod] = useState<'shipping' | 'collection'>('collection');
@@ -39,7 +40,8 @@ const CheckoutDetails = () => {
     address: '',
     city: '',
     zipCode: '',
-    country: 'Zimbabwe'
+    country: 'Zimbabwe',
+    ecocashPhone: ''
   });
 
   useEffect(() => {
@@ -83,6 +85,10 @@ const CheckoutDetails = () => {
       });
       return false;
     }
+    if (paymentMethod === 'ecocash' && !formData.ecocashPhone.trim()) {
+      toast({ title: "Missing Information", description: "Enter the EcoCash number that should receive the payment prompt", variant: "destructive" });
+      return false;
+    }
     if (shippingMethod === 'shipping' && (!formData.address || !formData.city)) {
       toast({
         title: "Missing Information",
@@ -100,6 +106,7 @@ const CheckoutDetails = () => {
       total_amount: finalTotal,
       status: 'pending',
       payment_method: paymentMethodName,
+      customer_phone: paymentMethodName === 'ecocash' ? formData.ecocashPhone.trim() : null,
       shipping_method: shippingMethod,
       shipping_address: shippingMethod === 'shipping' ? {
         firstName: formData.firstName,
@@ -165,24 +172,33 @@ const CheckoutDetails = () => {
     }
   };
 
-  const handlePayPalPayment = async () => {
-    if (!validateForm() || !user) return;
+  const handleEcoCashPayment = async () => {
+    if (!validateForm() || !user || isEcoCashProcessing) return;
 
+    setIsEcoCashProcessing(true);
     try {
-      const order = await createOrder('paypal');
-
-      await initiatePayPalPayment({
+      const order = await createOrder('ecocash');
+      const response = await ecocashService.createPaymentOrder({
         orderId: order.id,
-        amount: finalTotal,
-        currency: 'USD'
-      }, order.id);
+        phoneNumber: formData.ecocashPhone.trim(),
+      });
+
+      if (!response.success || !response.reference) {
+        throw new Error(response.error || 'EcoCash could not start the payment prompt');
+      }
+
+      window.location.assign(
+        `/payment-success?provider=ecocash&order_id=${encodeURIComponent(order.id)}&reference=${encodeURIComponent(response.reference)}`
+      );
     } catch (error: any) {
-      console.error('PayPal payment error:', error);
+      console.error('EcoCash checkout error:', error);
       toast({
-        title: "Payment Error",
-        description: error.message || "Failed to process payment",
+        title: "EcoCash Payment Error",
+        description: error.message || "Failed to start EcoCash payment",
         variant: "destructive"
       });
+    } finally {
+      setIsEcoCashProcessing(false);
     }
   };
 
@@ -191,8 +207,8 @@ const CheckoutDetails = () => {
     
     if (paymentMethod === 'pesepay') {
       await handlePesePayPayment();
-    } else if (paymentMethod === 'paypal') {
-      await handlePayPalPayment();
+    } else if (paymentMethod === 'ecocash') {
+      await handleEcoCashPayment();
     }
   };
 
@@ -244,7 +260,7 @@ const CheckoutDetails = () => {
 
   if (!user) return null;
 
-  const isProcessing = isPesePayProcessing || isPayPalProcessing;
+  const isProcessing = isPesePayProcessing || isEcoCashProcessing;
 
   return (
     <div className="min-h-screen bg-muted/30">
@@ -266,7 +282,7 @@ const CheckoutDetails = () => {
 
         <form onSubmit={handleSubmit} className="grid gap-4 md:gap-6 lg:grid-cols-5">
           <div className="lg:col-span-3 space-y-4">
-            <ContactInformationSection formData={formData} setFormData={setFormData} />
+            <ContactInformationSection formData={formData} setFormData={setFormData} showEcoCashPhone={paymentMethod === 'ecocash'} />
             <ShippingMethodSection shippingMethod={shippingMethod} setShippingMethod={setShippingMethod} />
             {shippingMethod === 'shipping' && (
               <ShippingAddressSection formData={formData} setFormData={setFormData} />
@@ -275,10 +291,6 @@ const CheckoutDetails = () => {
               paymentMethod={paymentMethod}
               setPaymentMethod={setPaymentMethod}
               totalAmount={finalTotal}
-              onInitiatePesePayPayment={handlePesePayPayment}
-              isPesePayProcessing={isPesePayProcessing}
-              onInitiatePayPalPayment={handlePayPalPayment}
-              isPayPalProcessing={isPayPalProcessing}
             />
           </div>
           <div className="lg:col-span-2">
@@ -306,7 +318,7 @@ const CheckoutDetails = () => {
               <p className="text-lg font-bold leading-tight">${finalTotal.toFixed(2)}</p>
             </div>
             <Button className="flex-1 h-11" disabled={isProcessing} onClick={() => handleSubmit()}>
-              {isProcessing ? 'Processing…' : `Pay with ${paymentMethod === 'paypal' ? 'PayPal' : 'PesePay'}`}
+              {isProcessing ? 'Processing…' : `Pay with ${paymentMethod === 'ecocash' ? 'EcoCash' : 'PesePay'}`}
             </Button>
           </div>
         </div>
