@@ -310,8 +310,6 @@ serve(async (req) => {
       encryptionKey
     );
 
-
-
     const { redirectUrl, referenceNumber, pollUrl } = decryptedResponse;
 
     if (!redirectUrl || !referenceNumber) {
