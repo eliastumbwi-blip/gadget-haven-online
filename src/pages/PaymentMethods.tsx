@@ -2,31 +2,24 @@
 import React from 'react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
-import { CreditCard, Shield, Smartphone, Building, Lock, CheckCircle } from 'lucide-react';
+import { CreditCard, Shield, Smartphone, Lock, CheckCircle } from 'lucide-react';
 
 const PaymentMethods = () => {
   const paymentMethods = [
     {
       icon: CreditCard,
-      name: 'Credit & Debit Cards',
-      description: 'Visa, Mastercard, American Express, Discover',
-      features: ['Instant processing', '3D Secure protection', 'Refunds in 3-5 days'],
+      name: 'PesePay',
+      description: 'Pay with supported cards and payment channels through PesePay',
+      features: ['Secure hosted checkout', 'Visa and Mastercard support', 'Payment confirmation before order completion'],
       accepted: true
     },
     {
       icon: Smartphone,
-      name: 'Mobile Money',
-      description: 'EcoCash, OneMoney, Telecash',
-      features: ['Local payment method', 'Instant confirmation', 'No additional fees'],
+      name: 'EcoCash',
+      description: 'Pay directly from your EcoCash mobile wallet',
+      features: ['Approve the prompt on your EcoCash phone', 'Server-verified payment status', 'No card details entered on GadgetGenie'],
       accepted: true
-    },
-    {
-      icon: Building,
-      name: 'Bank Transfer',
-      description: 'Direct bank transfers and wire payments',
-      features: ['Secure bank-to-bank', 'Lower fees', '1-3 business days'],
-      accepted: true
-    },
+    }
   ];
 
   const securityFeatures = [
