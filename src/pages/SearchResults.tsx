@@ -19,7 +19,7 @@ const MAX_PRICE = 2000;
 const SearchResults = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const query = searchParams.get('q') || '';
-  const { data: allProducts = [], isLoading } = useProducts();
+  const { data: allProducts = [], isLoading, isError, refetch } = useProducts();
   const isMobile = useIsMobile();
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [sortBy, setSortBy] = useState('relevance');
@@ -119,6 +119,19 @@ const SearchResults = () => {
 
   useEffect(() => { setSearchTerm(query); }, [query]);
 
+  if (isError && allProducts.length === 0) {
+    return (
+      <div className="min-h-screen bg-muted/20">
+        <Header />
+        <main className="mx-auto max-w-lg space-y-4 px-4 py-16 text-center">
+          <h1 role="alert" className="text-xl font-semibold">Search is temporarily unavailable</h1>
+          <Button onClick={() => void refetch()}>Try again</Button>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-muted/20">
@@ -143,6 +156,7 @@ const SearchResults = () => {
           <form onSubmit={handleNewSearch} className="relative mb-4 max-w-2xl">
             <Input
               type="text"
+              aria-label="Search for products"
               placeholder="Search for products..."
               className="w-full pl-4 pr-24 py-3 border-border focus-visible:ring-1 focus-visible:ring-ring"
               value={searchTerm}
