@@ -12,9 +12,10 @@ In Supabase, open the Gadget Genie project → **Edge Functions → Secrets** an
 - `ECOCASH_MERCHANT_PIN` — the merchant API PIN, not the customer's EcoCash PIN
 - `ECOCASH_MERCHANT_NUMBER`
 
-For sandbox, the function defaults to EcoCash's sandbox API base URL. Set these optional values if EcoCash issued them:
+For live payments, also set `ECOCASH_API_BASE_URL` to the production base URL issued by EcoCash. If this secret is missing, the function uses the sandbox endpoint. Use credentials from the same environment as the endpoint.
 
-- `ECOCASH_API_BASE_URL` — production URL only after EcoCash approves production access
+Set these optional values if EcoCash issued them:
+
 - `ECOCASH_TERMINAL_ID`
 - `ECOCASH_LOCATION`
 - `ECOCASH_MERCHANT_NAME`
@@ -34,3 +35,15 @@ npx.cmd supabase functions deploy ecocash-webhook --project-ref ktpxqjyfguxckdzl
 ```
 
 The checkout stores the order's EcoCash number, charges the order total calculated from saved products and shipping, then confirms the order only after a matching EcoCash success response or status lookup.
+
+## How payment confirmation works
+
+`ecocash-payment` confirms the order only after a matching successful charge response or an authenticated server-side status lookup. The deployed `ecocash-webhook` endpoint deliberately rejects payment notifications with HTTP 410. It does not confirm orders and should not be registered as a production callback.
+
+## Go-live checklist
+
+- Verify all six production secrets are present in the online shop project. Confirm the base URL and credentials belong to the approved production merchant.
+- Confirm both functions are deployed. An HTTP 200 response to an OPTIONS request confirms reachability only.
+- Using a controlled checkout, confirm the correct phone receives a prompt for the expected USD total. Approve it on the phone and verify the payment is marked paid and the corresponding order is confirmed.
+- Check a decline and a timeout. Verify the order remains unpaid while EcoCash reports a pending or failed payment. Check the existing payment status before retrying an uncertain charge.
+- Confirm PesePay remains available as a separate checkout option.
