@@ -15,20 +15,29 @@ const FALLBACK = 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w
 const money = (n: number) => `$${n.toFixed(2)}`;
 
 const Checkout = () => {
-  const { user } = useAuthContext();
+  const { user, loading: authLoading } = useAuthContext();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
-  const { data: cartItems = [], isLoading } = useCartItems();
+  const { data: cartItems = [], isLoading, isError, refetch } = useCartItems();
   const updateCartItem = useUpdateCartItem();
   const removeFromCart = useRemoveFromCart();
   const [selectedColors, setSelectedColors] = useState<Record<string, string>>({});
   const [showComparison, setShowComparison] = useState(false);
 
   React.useEffect(() => {
-    if (!user) navigate('/auth');
-  }, [user, navigate]);
+    if (!authLoading && !user) navigate('/auth');
+  }, [user, authLoading, navigate]);
 
+  if (authLoading || isLoading) return <p role="status" className="p-6 text-center">Loading your cart…</p>;
   if (!user) return null;
+  if (isError) {
+    return (
+      <main className="mx-auto max-w-lg space-y-4 p-6 text-center">
+        <p role="alert">We couldn’t load your cart.</p>
+        <Button onClick={() => void refetch()}>Try again</Button>
+      </main>
+    );
+  }
 
   const subtotal = cartItems.reduce((t, i) => t + i.products.price * i.quantity, 0);
   const totalItems = cartItems.reduce((t, i) => t + i.quantity, 0);
@@ -100,7 +109,7 @@ const Checkout = () => {
                         alt={item.products.name}
                         loading="lazy"
                         className="w-full h-full object-contain"
-                        onError={(e) => { e.currentTarget.src = FALLBACK; }}
+                        onError={(e) => { if (e.currentTarget.src !== FALLBACK) e.currentTarget.src = FALLBACK; }}
                       />
                     </Link>
                     <div className="flex-1 min-w-0">
