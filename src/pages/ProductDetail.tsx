@@ -35,7 +35,7 @@ const ProductDetail = () => {
   const [showShareModal, setShowShareModal] = useState(false);
 
   const productId = id ? parseInt(id, 10) : 0;
-  const { data: product, isLoading, error } = useProduct(productId);
+  const { data: product, isLoading, error, refetch } = useProduct(productId);
   const isInWishlist = wishlistItems?.some(item => item.product_id === productId) || false;
 
   const brandLogos: { [key: string]: string } = {
@@ -200,8 +200,13 @@ const ProductDetail = () => {
       <div className="min-h-screen bg-muted/20">
         <Header />
         <div className="container mx-auto px-4 py-16 text-center">
-          <h1 className="text-2xl font-bold text-foreground mb-4">Product Not Found</h1>
-          <Button onClick={() => navigate('/')}>Back to Home</Button>
+          <h1 className="text-2xl font-bold text-foreground mb-4">
+            {error ? 'We couldn’t load this product' : 'Product not found'}
+          </h1>
+          <div className="flex flex-wrap justify-center gap-2">
+            {error && <Button onClick={() => void refetch()}>Try again</Button>}
+            <Button variant={error ? 'outline' : 'default'} onClick={() => navigate('/')}>Back to home</Button>
+          </div>
         </div>
       </div>
     );
