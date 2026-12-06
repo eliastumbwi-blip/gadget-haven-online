@@ -22,7 +22,7 @@ import CheckoutStepper from '@/components/checkout/CheckoutStepper';
 const CHECKOUT_STEPS = ['Cart', 'Delivery & Payment', 'Confirmation'];
 
 const CheckoutDetails = () => {
-  const { user } = useAuthContext();
+  const { user, loading: authLoading } = useAuthContext();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const { toast } = useToast();
@@ -51,16 +51,16 @@ const CheckoutDetails = () => {
   }, [user]);
 
   useEffect(() => {
-    if (!cartLoading && !user) {
+    if (!authLoading && !user) {
       navigate('/auth');
     }
-  }, [user, cartLoading, navigate]);
+  }, [user, authLoading, navigate]);
 
   useEffect(() => {
-    if (!cartLoading && user && cartItems.length === 0) {
+    if (!authLoading && !cartLoading && !cartError && user && cartItems.length === 0) {
       navigate('/checkout');
     }
-  }, [cartLoading, user, cartItems, navigate]);
+  }, [authLoading, cartLoading, cartError, user, cartItems, navigate]);
 
   const getSubtotal = () => {
     return cartItems.reduce((total, item) => total + (item.products.price * item.quantity), 0);
@@ -212,7 +212,7 @@ const CheckoutDetails = () => {
     }
   };
 
-  if (cartLoading) {
+  if (authLoading || cartLoading) {
     return (
     <div className="min-h-screen bg-background">
         <Header />
