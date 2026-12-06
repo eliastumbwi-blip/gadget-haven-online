@@ -114,7 +114,7 @@ const HeroBanner = () => {
   const isVideo = current?.kind === 'admin' && current.banner.type === 'video';
 
   useEffect(() => {
-    if (isVideo || slides.length === 0) return;
+    if (isVideo || slides.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const t = setInterval(() => setCurrentSlide(p => (p + 1) % slides.length), 6000);
     return () => clearInterval(t);
   }, [slides.length, currentSlide, isVideo]);
@@ -139,7 +139,7 @@ const HeroBanner = () => {
         {slides.map((slide, index) => (
           <div
             key={slide.kind === 'campaign' ? slide.campaign.id : `admin-${slide.banner.id}`}
-            className={cn('[grid-area:1/1] transition-opacity duration-700', index === currentSlide ? 'opacity-100' : 'opacity-0 pointer-events-none')}
+            className={cn('[grid-area:1/1] transition-opacity duration-700 motion-reduce:transition-none', index === currentSlide ? 'opacity-100' : 'invisible pointer-events-none')}
             aria-hidden={index !== currentSlide}
           >
             {slide.kind === 'campaign' ? (
