@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useAddToCart } from '@/hooks/useCart';
 import { useAuthContext } from '@/contexts/AuthContext';
 import { useAddToWishlist, useRemoveFromWishlist, useWishlist } from '@/hooks/useWishlist';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useMainImages } from '@/hooks/useMainImages';
 import type { CardProduct } from '@/lib/productCard';
 import { toast } from 'sonner';
@@ -46,9 +46,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, showAddToCart = fals
     addToCart({ productId: product.id });
   };
 
-  const handleProductClick = () => {
-    navigate(`/product/${product.id}`);
-  };
+  const productPath = `/product/${product.id}`;
 
   const handleAddToWishlist = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -101,26 +99,25 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, showAddToCart = fals
         />
       </button>
 
-      <div className="aspect-square bg-background relative overflow-hidden cursor-pointer" onClick={handleProductClick}>
+      <Link to={productPath} className="block aspect-square bg-background relative overflow-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
           <img
             src={productImage}
             alt={product.name}
             loading="lazy"
             className="w-full h-full object-contain p-3 group-hover:scale-[1.03] transition-transform duration-300"
             onError={(e) => {
-              e.currentTarget.src = 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=400&h=400&fit=crop';
+              if (e.currentTarget.src !== FALLBACK) e.currentTarget.src = FALLBACK;
             }}
           />
-      </div>
+      </Link>
 
       <div className="p-3 sm:p-4 flex flex-col flex-1 border-t border-border">
         {product.brand && <p className="text-[11px] uppercase tracking-[0.04em] text-muted-foreground mb-1">{product.brand}</p>}
         <h3
           className="text-sm font-medium text-foreground leading-snug line-clamp-2 min-h-[2.5rem] cursor-pointer hover:text-primary transition-colors"
-          onClick={handleProductClick}
           title={product.name}
         >
-          {product.name}
+          <Link to={productPath} className="focus-visible:underline">{product.name}</Link>
         </h3>
 
         {(product.reviews ?? 0) > 0 ? (
