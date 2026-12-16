@@ -30,8 +30,6 @@ export const useProducts = (includeDeleted = false) => {
   return useQuery({
     queryKey: ['products', includeDeleted],
     queryFn: async () => {
-      console.log('=== useProducts hook - Fetching products ===');
-      console.log('includeDeleted:', includeDeleted);
       
       try {
         let query = supabase
@@ -44,7 +42,6 @@ export const useProducts = (includeDeleted = false) => {
           query = query.is('deleted_at', null);
         }
         
-        console.log('Executing query...');
         const { data, error } = await query;
         
         if (error) {
@@ -52,10 +49,6 @@ export const useProducts = (includeDeleted = false) => {
           throw error;
         }
         
-        console.log('Raw products data received:', data?.length || 0);
-        if (data && data.length > 0) {
-          console.log('Sample raw product:', data[0]);
-        }
         
         // Process specifications to ensure they're properly typed
         const processedProducts = data?.map(product => ({
@@ -64,8 +57,6 @@ export const useProducts = (includeDeleted = false) => {
           colors: product.colors as Array<{name: string, hex_code: string}> | null,
         })) || [];
         
-        console.log('Processed products:', processedProducts.length);
-        console.log('Brands found:', Array.from(new Set(processedProducts.map(p => p.brand).filter(Boolean))));
         
         return processedProducts as Product[];
       } catch (error) {
@@ -82,7 +73,6 @@ export const useProduct = (id: number) => {
   return useQuery({
     queryKey: ['product', id],
     queryFn: async () => {
-      console.log('Fetching product details for ID:', id);
       const { data, error } = await supabase
         .from('products')
         .select('*')
@@ -101,10 +91,10 @@ export const useProduct = (id: number) => {
         colors: data.colors as Array<{name: string, hex_code: string}> | null,
       };
       
-      console.log('Product fetched with specifications:', processedProduct.specifications?.length || 0);
-      console.log('Product specifications:', processedProduct.specifications);
       return processedProduct;
     },
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
     enabled: !!id,
   });
 };
@@ -113,7 +103,6 @@ export const useFlashSaleProducts = () => {
   return useQuery({
     queryKey: ['flashSaleProducts'],
     queryFn: async () => {
-      console.log('Fetching flash sale products...');
       const { data, error } = await supabase
         .from('products')
         .select('*')
@@ -126,9 +115,10 @@ export const useFlashSaleProducts = () => {
         throw error;
       }
       
-      console.log('Flash sale products fetched:', data?.length || 0);
       return data as Product[];
     },
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 };
 
@@ -136,7 +126,6 @@ export const useFeaturedProducts = () => {
   return useQuery({
     queryKey: ['featuredProducts'],
     queryFn: async () => {
-      console.log('Fetching featured products...');
       const { data, error } = await supabase
         .from('products')
         .select('*')
@@ -149,9 +138,10 @@ export const useFeaturedProducts = () => {
         throw error;
       }
       
-      console.log('Featured products fetched:', data?.length || 0);
       return data as Product[];
     },
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 };
 
@@ -161,7 +151,6 @@ export const useDeleteProduct = () => {
 
   return useMutation({
     mutationFn: async (productId: number) => {
-      console.log('Soft deleting product:', productId);
       
       const { error } = await supabase
         .from('products')
@@ -173,7 +162,6 @@ export const useDeleteProduct = () => {
         throw error;
       }
 
-      console.log('Product soft deleted successfully');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
@@ -201,7 +189,6 @@ export const useRestoreProduct = () => {
 
   return useMutation({
     mutationFn: async (productId: number) => {
-      console.log('Restoring product:', productId);
       
       const { error } = await supabase
         .from('products')
@@ -213,7 +200,6 @@ export const useRestoreProduct = () => {
         throw error;
       }
 
-      console.log('Product restored successfully');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
@@ -241,7 +227,6 @@ export const usePermanentDeleteProduct = () => {
 
   return useMutation({
     mutationFn: async (productId: number) => {
-      console.log('Permanently deleting product:', productId);
       
       const { error } = await supabase
         .from('products')
@@ -253,7 +238,6 @@ export const usePermanentDeleteProduct = () => {
         throw error;
       }
 
-      console.log('Product permanently deleted successfully');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
