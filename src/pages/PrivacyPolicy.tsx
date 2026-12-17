@@ -57,7 +57,7 @@ const PrivacyPolicy = () => {
               <ul className="list-disc pl-6 space-y-2 text-gray-600">
                 <li>Access your personal information</li>
                 <li>Correct inaccurate information</li>
-                <li>Delete your account and information</li>
+                <li><a className="underline text-blue-700" href="/delete-account">Request deletion of your account and information</a></li>
                 <li>Opt out of marketing communications</li>
               </ul>
             </section>
