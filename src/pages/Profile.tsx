@@ -171,6 +171,7 @@ const Profile = () => {
                 {updateProfileMutation.isPending ? 'Saving...' : 'Save Changes'}
               </Button>
             )}
+            <p><a className="text-sm text-primary underline" href="/delete-account">Request account deletion</a></p>
           </CardContent>
         </Card>
       </div>
