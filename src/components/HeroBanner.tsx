@@ -105,10 +105,21 @@ const HeroBanner = () => {
     })();
   }, []);
 
-  // Admin-panel banners drive the hero; built-in campaigns only show when none are set
-  const slides: Slide[] = adminSlides.length > 0
+  // Keep existing admin and built-in campaigns available alongside the featured advert.
+  const everydayBanner: BannerSlide = {
+    id: 'gadgetgenie-everyday',
+    image: '/banners/gadgetgenie-everyday.svg',
+    mobileImage: '/banners/gadgetgenie-everyday-mobile.svg',
+    path: '/products',
+    alt: 'Upgrade your everyday — phones, laptops and accessories',
+    type: 'image',
+  };
+  const existingSlides: Slide[] = adminSlides.length > 0
     ? adminSlides.map(b => ({ kind: 'admin' as const, banner: b }))
     : loaded ? HERO_CAMPAIGNS.map(c => ({ kind: 'campaign' as const, campaign: c })) : [];
+  const slides: Slide[] = loaded
+    ? [{ kind: 'admin', banner: everydayBanner }, ...existingSlides]
+    : existingSlides;
 
   const current = slides[currentSlide];
   const isVideo = current?.kind === 'admin' && current.banner.type === 'video';
