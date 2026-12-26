@@ -87,13 +87,7 @@ const DesktopHeader = () => {
           <div className="flex items-center justify-between gap-4">
             {/* Logo */}
             <Link to="/" className="flex items-center flex-shrink-0 group" onClick={closeMobileMenu}>
-              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-primary rounded-lg flex items-center justify-center mr-2 sm:mr-3 shadow-sm">
-                <span className="text-primary-foreground font-bold text-sm sm:text-lg">G</span>
-              </div>
-              <div className="min-w-0">
-                <h1 className="text-lg sm:text-2xl font-bold text-primary truncate leading-tight">GadgetGenie</h1>
-                <p className="hidden sm:block text-[10px] tracking-wide text-muted-foreground font-medium -mt-0.5">TECH FOR A SMARTER TOMORROW</p>
-              </div>
+              <img src="/brand-metallic-lockup.webp" alt="GadgetGenie" width={1200} height={400} className="h-9 sm:h-12 w-auto max-w-[190px] object-contain rounded-md" />
             </Link>
 
             {/* Search bar - Desktop */}
