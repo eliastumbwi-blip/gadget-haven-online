@@ -69,9 +69,7 @@ const MobileAdminNavigation: React.FC<MobileAdminNavigationProps> = ({
           <div className="absolute left-0 top-0 h-full w-72 bg-card shadow-xl border-r border-border">
             <div className="p-5 border-b border-border">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center">
-                  <Store className="w-5 h-5 text-primary-foreground" />
-                </div>
+                <img src="/brand-metallic-192.png" alt="" aria-hidden="true" width={192} height={192} className="w-9 h-9 shrink-0 rounded-lg object-contain" />
                 <div>
                   <h2 className="font-bold text-foreground text-sm">Gadget Genie</h2>
                   <p className="text-xs text-muted-foreground">Admin Panel</p>

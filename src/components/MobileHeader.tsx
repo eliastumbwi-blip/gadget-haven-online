@@ -41,9 +41,7 @@ const MobileHeader = () => {
         )}
 
         <Link to="/" className="flex-1 min-w-0 leading-none">
-          <span className="block text-[17px] font-bold tracking-tight text-foreground">
-            Gadget <span className="text-primary">Genie</span>
-          </span>
+          <img src="/brand-metallic-lockup.webp" alt="GadgetGenie" width={1200} height={400} className="h-8 w-auto max-w-full rounded-sm object-contain" />
           <span className="block text-[9px] font-medium uppercase tracking-[0.12em] text-muted-foreground mt-1 truncate">
             Tech for a smarter tomorrow
           </span>

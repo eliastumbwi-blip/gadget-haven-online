@@ -111,9 +111,7 @@ const Login = () => {
       <div className="relative z-10 w-full max-w-md">
         {/* Logo Section */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-primary rounded-2xl mb-4 shadow-lg">
-            <span className="text-2xl font-bold text-primary-foreground">G</span>
-          </div>
+          <img src="/brand-metallic-lockup.webp" alt="GadgetGenie" width={1200} height={400} className="h-16 w-auto max-w-full mx-auto mb-4 rounded-sm object-contain" />
           <h1 className="text-3xl font-bold text-foreground mb-2">Welcome Back</h1>
           <p className="text-muted-foreground">Sign in to your Gadget Genie account</p>
         </div>

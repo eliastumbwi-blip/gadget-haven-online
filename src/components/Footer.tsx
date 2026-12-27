@@ -36,10 +36,7 @@ const Footer = () => (
       <div className="grid grid-cols-2 md:grid-cols-5 gap-8 mb-8">
         <div className="col-span-2">
           <div className="flex items-center gap-2 mb-3">
-            <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center">
-              <span className="text-primary-foreground font-bold">G</span>
-            </div>
-            <span className="text-lg font-bold text-primary">Gadget Genie</span>
+            <img src="/brand-metallic-lockup.webp" alt="GadgetGenie" width={1200} height={400} className="h-10 w-auto max-w-full rounded-sm object-contain" />
           </div>
           <p className="text-sm text-muted-foreground max-w-xs">
             Genuine gadgets and electronics, delivered across Zimbabwe.

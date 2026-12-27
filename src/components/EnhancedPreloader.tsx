@@ -95,12 +95,7 @@ const EnhancedPreloader = () => {
           <div className={`absolute ${isMobile ? 'inset-1' : 'inset-2'} ${isMobile ? 'w-22 h-22' : 'w-36 h-36'} bg-gradient-to-br from-blue-300/40 via-blue-500/40 to-blue-700/40 rounded-3xl blur-xl animate-pulse`} style={{ animationDelay: '0.5s' }}></div>
           
           <div className={`relative ${isMobile ? 'w-24 h-24' : 'w-40 h-40'} bg-gradient-to-br from-blue-500 via-blue-600 to-blue-800 rounded-3xl flex items-center justify-center shadow-2xl border-4 border-white/30 backdrop-blur-sm animate-bounce`}>
-            <span 
-              className={`text-white font-bold ${isMobile ? 'text-4xl' : 'text-7xl'} drop-shadow-2xl animate-pulse`} 
-              style={{ textShadow: '0 0 20px rgba(255,255,255,0.8)' }}
-            >
-              G
-            </span>
+            <img src="/brand-metallic-192.png" alt="GadgetGenie" width={192} height={192} className="h-full w-full rounded-2xl object-contain" />
             <div className={`absolute ${isMobile ? 'inset-2' : 'inset-3'} bg-gradient-to-br from-white/30 to-transparent rounded-2xl`}></div>
             <div className="absolute inset-1 bg-gradient-to-tr from-transparent via-white/10 to-transparent rounded-3xl"></div>
           </div>

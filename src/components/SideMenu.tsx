@@ -45,7 +45,7 @@ const SideMenu = ({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boo
       <SheetContent side="left" className="w-[86vw] max-w-[340px] p-0 overflow-y-auto">
         <SheetTitle className="sr-only">Menu</SheetTitle>
         <div className="px-5 pt-6 pb-5 border-b border-border safe-area-pt">
-          <p className="text-lg font-bold tracking-tight">Gadget <span className="text-primary">Genie</span></p>
+          <img src="/brand-metallic-lockup.webp" alt="GadgetGenie" width={1200} height={400} className="h-12 w-auto max-w-full rounded-sm object-contain" />
           <p className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Tech for a smarter tomorrow</p>
           {user ? (
             <div className="mt-5 flex items-center gap-3">
