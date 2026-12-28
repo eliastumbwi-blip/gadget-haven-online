@@ -1,4 +1,5 @@
 import { toCardProduct } from '@/lib/productCard';
+import { categoryLabel, matchesProductRoute } from '@/lib/productCategories';
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
@@ -16,19 +17,24 @@ import { useProducts, useFeaturedProducts, useFlashSaleProducts } from '@/hooks/
 import { useIsMobile } from '@/hooks/use-mobile';
 
 const PAGE_SIZE = 12;
-const MAX_PRICE = 2000;
+const MIN_MAX_PRICE = 2000;
 
-const Products = () => {
+const ProductsContent = () => {
   const [searchParams] = useSearchParams();
   const filter = searchParams.get('filter');
   const category = searchParams.get('category');
+  const brand = searchParams.get('brand');
+  const type = searchParams.get('type');
   const isMobile = useIsMobile();
 
   const { data: allProducts = [], isLoading } = useProducts();
   const { data: featuredProducts = [] } = useFeaturedProducts();
   const { data: flashSaleProducts = [] } = useFlashSaleProducts();
 
-  const [priceRange, setPriceRange] = useState([0, MAX_PRICE]);
+  const maxPrice = useMemo(() => Math.ceil(allProducts.reduce((max, p) => Math.max(max, Number(p.price) || 0), MIN_MAX_PRICE) / 50) * 50, [allProducts]);
+  const [chosenPriceRange, setChosenPriceRange] = useState<number[] | null>(null);
+  const priceRange = useMemo(() => chosenPriceRange ?? [0, maxPrice], [chosenPriceRange, maxPrice]);
+  const setPriceRange = (range: number[]) => setChosenPriceRange(range[0] === 0 && range[1] === maxPrice ? null : range);
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState('name');
@@ -37,36 +43,35 @@ const Products = () => {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const getFilteredProducts = () => {
+    const scoped = allProducts.filter(product => matchesProductRoute(product, category, brand, type));
     if (filter === 'new-arrivals') {
-      return [...allProducts]
+      return [...scoped]
         .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
         .slice(0, 20);
     } else if (filter === 'best-sellers') {
-      return featuredProducts;
+      return featuredProducts.filter(product => matchesProductRoute(product, category, brand, type));
     } else if (filter === 'flash-sale') {
-      return flashSaleProducts;
+      return flashSaleProducts.filter(product => matchesProductRoute(product, category, brand, type));
     }
-    return allProducts;
+    return scoped;
   };
 
   const baseProducts = getFilteredProducts();
 
   const transformProduct = toCardProduct;
 
-  const transformedProducts = baseProducts.map(transformProduct);
+  const transformedProducts = baseProducts.map(product => ({ ...transformProduct(product), category: categoryLabel(product.category) || undefined }));
 
   const brands = [...new Set(transformedProducts.map(p => p.brand).filter(Boolean))];
-  const categories = [...new Set(transformedProducts.map(p => p.category).filter(Boolean))];
+  const categories = [...new Set(transformedProducts.map(p => p.category).filter((value): value is string => Boolean(value)))].sort();
 
   const filteredProducts = useMemo(() => {
     let filtered = transformedProducts.filter(product => {
       const price = product.price;
       const inPriceRange = price >= priceRange[0] && price <= priceRange[1];
       const inSelectedBrands = selectedBrands.length === 0 || selectedBrands.includes(product.brand);
-      const inSelectedCategories = selectedCategories.length === 0 || selectedCategories.includes(product.category);
-      const matchesCategory = !category || product.category?.toLowerCase() === category.toLowerCase();
-
-      return inPriceRange && inSelectedBrands && inSelectedCategories && matchesCategory;
+      const inSelectedCategories = selectedCategories.length === 0 || selectedCategories.includes(product.category ?? '');
+      return inPriceRange && inSelectedBrands && inSelectedCategories;
     });
 
     filtered.sort((a, b) => {
@@ -94,7 +99,7 @@ const Products = () => {
   const hasMore = visibleCount < filteredProducts.length;
 
   const clearFilters = () => {
-    setPriceRange([0, MAX_PRICE]);
+    setPriceRange([0, maxPrice]);
     setSelectedBrands([]);
     setSelectedCategories([]);
     setSortBy('name');
@@ -104,7 +109,7 @@ const Products = () => {
     if (filter === 'new-arrivals') return 'New Arrivals';
     if (filter === 'best-sellers') return 'Best Sellers';
     if (filter === 'flash-sale') return 'Flash Sale';
-    if (category) return `${category.charAt(0).toUpperCase()}${category.slice(1)}`;
+    if (category) return [categoryLabel(category), brand && brand.charAt(0).toUpperCase() + brand.slice(1), type && type.replace(/-/g, ' ')].filter(Boolean).join(' · ');
     return 'All Products';
   };
 
@@ -196,7 +201,7 @@ const Products = () => {
               onClose={() => {}}
               priceRange={priceRange}
               setPriceRange={setPriceRange}
-              maxPrice={MAX_PRICE}
+              maxPrice={maxPrice}
               brands={brands}
               selectedBrands={selectedBrands}
               setSelectedBrands={setSelectedBrands}
@@ -208,7 +213,7 @@ const Products = () => {
           )}
 
           <div className="flex-1 min-w-0">
-            {(selectedBrands.length > 0 || selectedCategories.length > 0 || priceRange[0] > 0 || priceRange[1] < MAX_PRICE) && (
+            {(selectedBrands.length > 0 || selectedCategories.length > 0 || priceRange[0] > 0 || priceRange[1] < maxPrice) && (
               <div className="mb-6 flex flex-wrap gap-2">
                 {selectedBrands.map((brand) => (
                   <Badge key={brand} variant="secondary" className="cursor-pointer">
@@ -222,10 +227,10 @@ const Products = () => {
                     <X className="w-3 h-3 ml-1" onClick={() => setSelectedCategories(selectedCategories.filter(c => c !== cat))} />
                   </Badge>
                 ))}
-                {(priceRange[0] > 0 || priceRange[1] < MAX_PRICE) && (
+                {(priceRange[0] > 0 || priceRange[1] < maxPrice) && (
                   <Badge variant="secondary" className="cursor-pointer">
                     ${priceRange[0]} - ${priceRange[1]}
-                    <X className="w-3 h-3 ml-1" onClick={() => setPriceRange([0, MAX_PRICE])} />
+                    <X className="w-3 h-3 ml-1" onClick={() => setPriceRange([0, maxPrice])} />
                   </Badge>
                 )}
               </div>
@@ -271,7 +276,7 @@ const Products = () => {
           onClose={() => setShowFilters(false)}
           priceRange={priceRange}
           setPriceRange={setPriceRange}
-          maxPrice={MAX_PRICE}
+          maxPrice={maxPrice}
           brands={brands}
           selectedBrands={selectedBrands}
           setSelectedBrands={setSelectedBrands}
@@ -285,6 +290,12 @@ const Products = () => {
       <Footer />
     </div>
   );
+};
+
+// Reset local price, category and brand filters when navigating to another route.
+const Products = () => {
+  const [params] = useSearchParams();
+  return <ProductsContent key={params.toString()} />;
 };
 
 export default Products;
