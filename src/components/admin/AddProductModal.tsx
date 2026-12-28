@@ -27,10 +27,7 @@ interface Color {
   hex_code: string;
 }
 
-const PRODUCT_CATEGORIES = [
-  'Smartphones', 'Laptops', 'Tablets', 'Headphones', 'Cameras',
-  'Gaming', 'Accessories', 'Smart Watches', 'Audio', 'Home & Garden', 'Electronics'
-];
+import { PRODUCT_CATEGORIES } from '@/lib/productCategories';
 
 const AddProductModal: React.FC<AddProductModalProps> = ({ isOpen, onClose }) => {
   const { toast } = useToast();
