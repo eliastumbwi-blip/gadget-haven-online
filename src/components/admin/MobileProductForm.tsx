@@ -25,10 +25,7 @@ interface MobileProductFormProps {
   onClose: () => void;
 }
 
-const PRODUCT_CATEGORIES = [
-  'Smartphones', 'Laptops', 'Tablets', 'Headphones', 'Cameras',
-  'Gaming', 'Accessories', 'Smart Watches', 'Audio', 'Home & Garden', 'Electronics'
-];
+import { PRODUCT_CATEGORIES } from '@/lib/productCategories';
 
 const MobileProductForm: React.FC<MobileProductFormProps> = ({ isOpen, onClose }) => {
   const { toast } = useToast();
