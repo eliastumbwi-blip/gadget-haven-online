@@ -1,3 +1,4 @@
+import { matchesCategory } from '@/lib/productCategories';
 import { toCardProduct } from '@/lib/productCard';
 import React from 'react';
 import ProductCard from './ProductCard';
@@ -12,7 +13,7 @@ const RelatedProducts: React.FC<RelatedProductsProps> = ({ category, excludeId }
   const { data: allProducts = [] } = useProducts();
 
   const related = allProducts
-    .filter((p) => p.id !== excludeId && category && p.category?.toLowerCase() === category.toLowerCase())
+    .filter((p) => p.id !== excludeId && matchesCategory(p.category, category))
     .slice(0, 4)
     .map(toCardProduct);
 
