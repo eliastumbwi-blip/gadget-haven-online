@@ -3,16 +3,14 @@ import { Link } from 'react-router-dom';
 import { useProducts } from '@/hooks/useProducts';
 import { CATEGORY_ASSETS } from '@/config/visualAssets';
 import CategoryCard from './CategoryCard';
+import { matchesCategory } from '@/lib/productCategories';
 
 export const useCategoryCounts = () => {
   const { data: products = [] } = useProducts();
   return useMemo(() => {
     const map: Record<string, number> = {};
     for (const c of CATEGORY_ASSETS) {
-      map[c.name] = products.filter((p: any) => {
-        const cat = p.category?.toLowerCase() ?? '';
-        return c.matchKeys.some(k => cat.includes(k));
-      }).length;
+      map[c.name] = products.filter(p => matchesCategory(p.category, c.name)).length;
     }
     return map;
   }, [products]);

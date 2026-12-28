@@ -5,6 +5,7 @@ import {
   ChevronRight, Flame, Sparkles
 } from 'lucide-react';
 import { useProducts } from '@/hooks/useProducts';
+import { matchesProductRoute } from '@/lib/productCategories';
 
 interface CategoryGroup {
   name: string;
@@ -29,7 +30,7 @@ const categories: CategoryGroup[] = [
     items: [
       { name: 'MacBooks', path: '/products?category=laptops&brand=apple' },
       { name: 'Gaming Laptops', path: '/products?category=laptops&type=gaming' },
-      { name: 'Desktops', path: '/products?category=computers' },
+      { name: 'Desktops', path: '/products?category=laptops&type=desktops' },
       { name: 'Monitors', path: '/products?category=monitors' },
       { name: 'All Laptops', path: '/products?category=laptops' },
     ],
@@ -37,9 +38,9 @@ const categories: CategoryGroup[] = [
   {
     name: 'Audio & Headphones', icon: Headphones, path: '/products?category=audio',
     items: [
-      { name: 'Wireless Earbuds', path: '/products?category=audio&type=wireless' },
-      { name: 'Gaming Headsets', path: '/products?category=audio&type=gaming' },
-      { name: 'Studio Headphones', path: '/products?category=audio&type=studio' },
+      { name: 'Wireless Earbuds', path: '/products?category=audio&type=wireless-earbuds' },
+      { name: 'Gaming Headsets', path: '/products?category=audio&type=gaming-headsets' },
+      { name: 'Studio Headphones', path: '/products?category=audio&type=studio-headphones' },
       { name: 'Speakers', path: '/products?category=audio&type=speakers' },
       { name: 'All Audio', path: '/products?category=audio' },
     ],
@@ -72,45 +73,31 @@ const categories: CategoryGroup[] = [
     ],
   },
   {
-    name: 'Power & Cables', icon: Cable, path: '/products?category=accessories',
+    name: 'Power & Charging', icon: Cable, path: '/products?category=power',
     items: [
-      { name: 'Power Banks', path: '/products?category=accessories&type=power-banks' },
-      { name: 'Chargers', path: '/products?category=accessories&type=chargers' },
-      { name: 'Cables', path: '/products?category=accessories&type=cables' },
+      { name: 'Power Banks', path: '/products?category=power&type=power-banks' },
+      { name: 'Chargers', path: '/products?category=power&type=chargers' },
+      { name: 'Cables', path: '/products?category=power&type=cables' },
+      { name: 'All Power & Charging', path: '/products?category=power' },
       { name: 'All Accessories', path: '/products?category=accessories' },
     ],
   },
   {
     name: 'Electronics', icon: Zap, path: '/products?category=electronics',
     items: [
-      { name: 'TVs', path: '/products?category=electronics&type=tv' },
-      { name: 'Tablets', path: '/products?category=electronics&type=tablets' },
+      { name: 'TVs', path: '/products?category=tvs' },
+      { name: 'Tablets', path: '/products?category=tablets' },
       { name: 'All Electronics', path: '/products?category=electronics' },
     ],
   },
 ];
-
-// Maps a category query-param value to the substring used to match it against
-// real product.category values (which don't always match the param verbatim).
-const CATEGORY_MATCH_KEYS: Record<string, string> = {
-  smartphones: 'smartphone',
-  laptops: 'laptop',
-  computers: 'computer',
-  monitors: 'monitor',
-  audio: 'audio',
-  gaming: 'gaming',
-  cameras: 'camera',
-  'smart-home': 'smart home',
-  accessories: 'accessor',
-  electronics: 'electronic',
-};
 
 function parsePathFilters(path: string) {
   const query = path.split('?')[1] ?? '';
   const params = new URLSearchParams(query);
   const category = params.get('category');
   const brand = params.get('brand');
-  return { category, brand };
+  return { category, brand, type: params.get('type') };
 }
 
 interface MegaMenuProps {
@@ -127,14 +114,8 @@ const MegaMenu: React.FC<MegaMenuProps> = ({ open, onClose }) => {
     const cache = new Map<string, string | undefined>();
     return (path: string) => {
       if (cache.has(path)) return cache.get(path);
-      const { category, brand } = parsePathFilters(path);
-      const matchKey = category ? (CATEGORY_MATCH_KEYS[category] ?? category.replace('-', ' ')) : null;
-      const match = products.find((p) => {
-        if (!p.image) return false;
-        const categoryOk = !matchKey || p.category?.toLowerCase().includes(matchKey);
-        const brandOk = !brand || p.brand?.toLowerCase().includes(brand.toLowerCase());
-        return categoryOk && brandOk;
-      });
+      const { category, brand, type } = parsePathFilters(path);
+      const match = products.find(p => p.image && matchesProductRoute(p, category, brand, type));
       const image = match?.image;
       cache.set(path, image);
       return image;
