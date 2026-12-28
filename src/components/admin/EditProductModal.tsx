@@ -24,10 +24,7 @@ interface EditProductModalProps {
 
 interface Color { name: string; hex_code: string; }
 
-const PRODUCT_CATEGORIES = [
-  'Smartphones', 'Laptops', 'Tablets', 'Headphones', 'Cameras',
-  'Gaming', 'Accessories', 'Smart Watches', 'Audio', 'Home & Garden', 'Electronics'
-];
+import { PRODUCT_CATEGORIES } from '@/lib/productCategories';
 
 const EditProductModal: React.FC<EditProductModalProps> = ({ product, isOpen, onClose }) => {
   const { toast } = useToast();
