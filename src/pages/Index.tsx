@@ -4,6 +4,7 @@ import Header from '@/components/Header';
 import MobileHeader from '@/components/MobileHeader';
 import HeroBanner from '@/components/HeroBanner';
 import QuickCategories from '@/components/QuickCategories';
+import { matchesCategory } from '@/lib/productCategories';
 import TrendingCarousel from '@/components/TrendingCarousel';
 import FeaturedBrands from '@/components/FeaturedBrands';
 import AppPromoBanner from '@/components/AppPromoBanner';
@@ -34,7 +35,7 @@ const Index = () => {
 
   const byCategory = (key: string) =>
     allProducts
-      .filter((p: any) => p.category?.toLowerCase().includes(key))
+      .filter(p => matchesCategory(p.category, key))
       .slice(0, 4)
       .map(transformProduct);
 
